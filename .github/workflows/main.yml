@@ -3,11 +3,38 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      # If the files were uploaded flat (no folders), put them back where they belong.
+      - name: Restore folder structure
+        run: |
+          if [ ! -f src/app/page.tsx ] && [ -f page.tsx ]; then
+            mkdir -p src/app src/components/planner/data
+            for f in globals.css layout.tsx page.tsx planner.css; do
+              [ -f "$f" ] && mv "$f" src/app/
+            done
+            for f in calendar.ts family.ts health.ts journal.ts library.ts money.ts plans.ts review.ts; do
+              [ -f "$f" ] && mv "$f" src/components/planner/data/
+            done
+            for f in BlockSheet.tsx CloseDay.tsx CommandBar.tsx DayDial.tsx DayScene.tsx LifeRow.tsx LiveFeed.tsx NeedsAttention.tsx NotesPanel.tsx Planner.tsx QuickCapture.tsx WeeklyReview.tsx capture.ts ethiopian.ts kv.ts links.ts motion.tsx store.ts theme.ts ui.tsx widgets.tsx; do
+              [ -f "$f" ] && mv "$f" src/components/planner/
+            done
+            printf 'node_modules\n.next\nout\nnext-env.d.ts\n*.tsbuildinfo\n.env*.local\n.DS_Store\n' > .gitignore
+            git config user.name "github-actions"
+            git config user.email "actions@github.com"
+            git add -A
+            git commit -m "Restore folder structure" || true
+            git push || true
+          fi
+          ls src/app
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
